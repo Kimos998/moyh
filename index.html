@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestionnaire de Fichiers</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/lucide-static@latest/font/lucide.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#f1f5f9;color:#1e293b;min-height:100vh}
+.app{max-width:520px;margin:0 auto;padding:16px}
+/* NAV */
+.nav{display:flex;gap:4px;background:#fff;border-radius:12px;padding:4px;margin-bottom:16px;border:1px solid #e2e8f0}
+.nav-btn{flex:1;padding:10px;border:none;background:transparent;border-radius:10px;font-size:13px;font-weight:600;color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
+.nav-btn.active{background:#2563eb;color:#fff}
+.nav-btn:hover:not(.active){background:#f1f5f9}
+/* CARDS */
+.card{background:#fff;border-radius:14px;padding:20px;margin-bottom:12px;border:1px solid #e2e8f0}
+.card-title{font-size:14px;font-weight:600;color:#334155;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+/* CATEGORY BUTTONS */
+.cat-grid{display:flex;gap:8px;flex-wrap:wrap}
+.cat-btn{padding:8px 20px;border:2px solid #e2e8f0;background:#fff;border-radius:8px;font-size:13px;font-weight:600;color:#64748b;cursor:pointer;transition:.2s}
+.cat-btn.active{border-color:#2563eb;background:#eff6ff;color:#2563eb}
+.cat-btn:hover:not(.active){border-color:#94a3b8}
+/* TEXTAREA */
+textarea{width:100%;border:2px solid #e2e8f0;border-radius:10px;padding:12px;font-family:'Inter',sans-serif;font-size:13px;resize:vertical;min-height:100px;outline:none;transition:.2s}
+textarea:focus{border-color:#2563eb}
+/* INPUT */
+.input-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.input-sm{flex:1;padding:10px 12px;border:2px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:.2s}
+.input-sm:focus{border-color:#2563eb}
+/* BUTTONS */
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.2s}
+.btn-primary{background:#2563eb;color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-primary:disabled{background:#93c5fd;cursor:not-allowed}
+.btn-outline{background:#fff;color:#64748b;border:2px solid #e2e8f0}
+.btn-outline:hover{border-color:#94a3b8;background:#f8fafc}
+.btn-danger{background:#fee2e2;color:#dc2626;border:2px solid #fecaca}
+.btn-danger:hover{background:#fecaca}
+.btn-green{background:#dcfce7;color:#16a34a;border:2px solid #bbf7d0}
+.btn-green:hover{background:#bbf7d0}
+.btn-amber{background:#fef3c7;color:#d97706;border:2px solid #fde68a}
+.btn-amber:hover{background:#fde68a}
+.btn-full{width:100%;justify-content:center}
+/* PROCESSING VIEW */
+.file-display{text-align:center;padding:20px 0}
+.file-number{font-size:28px;font-weight:700;color:#1e293b;font-family:'Courier New',monospace;letter-spacing:2px;margin:12px 0;word-break:break-all}
+.file-cat{display:inline-block;padding:4px 12px;border-radius:6px;font-size:12px;font-weight:600;background:#dbeafe;color:#2563eb;margin-bottom:8px}
+.progress-bar{height:4px;background:#e2e8f0;border-radius:4px;margin:16px 0 8px;overflow:hidden}
+.progress-fill{height:100%;background:#2563eb;border-radius:4px;transition:width .3s}
+.progress-text{font-size:12px;color:#94a3b8;margin-bottom:16px}
+.action-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.deferred-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:#fef3c7;color:#d97706;margin-left:8px}
+/* LISTS */
+.file-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:6px;background:#fff;font-size:13px}
+.file-item .num{font-family:'Courier New',monospace;font-weight:600;color:#1e293b;font-size:14px}
+.file-item .meta{display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8}
+.file-item .cat-tag{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.tag-esc{background:#dbeafe;color:#2563eb}
+.tag-rec{background:#dcfce7;color:#16a34a}
+.tag-na{background:#f1f5f9;color:#64748b}
+.tag-sav{background:#fae8ff;color:#a855f7}
+.file-item-actions{display:flex;gap:4px}
+.icon-btn{width:30px;height:30px;border:1px solid #e2e8f0;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#64748b;font-size:14px;transition:.2s}
+.icon-btn:hover{background:#f1f5f9;color:#2563eb}
+/* DATE GROUP */
+.date-group{margin-bottom:16px}
+.date-header{font-size:13px;font-weight:600;color:#64748b;margin-bottom:8px;display:flex;align-items:center;gap:6px;padding-bottom:6px;border-bottom:1px solid #e2e8f0}
+/* ALERT BANNER */
+.alert-banner{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.alert-banner .title{font-size:13px;font-weight:600;color:#2563eb;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+/* SKIPPED SECTION */
+.skipped-banner{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.skipped-banner .title{font-size:13px;font-weight:600;color:#ea580c;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.stat-card{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:700;color:#2563eb}
+.stat-label{font-size:11px;color:#94a3b8;margin-top:2px}
+/* TOAST */
+.toast-container{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 16px;background:#1e293b;color:#fff;border-radius:8px;font-size:13px;font-weight:500;animation:slideIn .3s ease,fadeOut .3s ease 2.2s forwards;display:flex;align-items:center;gap:8px;max-width:300px}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeOut{to{opacity:0;transform:translateY(-10px)}}
+/* DONE */
+.done-view{text-align:center;padding:40px 20px}
+.done-icon{width:64px;height:64px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#16a34a;font-size:28px}
+.done-view h3{font-size:18px;color:#1e293b;margin-bottom:6px}
+.done-view p{font-size:13px;color:#94a3b8}
+/* SEARCH */
+.search-box{width:100%;padding:10px 12px 10px 36px;border:2px solid #e2e8f0;border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:.2s;margin-bottom:12px}
+.search-box:focus{border-color:#2563eb}
+.search-wrap{position:relative}
+.search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:14px}
+/* EMPTY */
+.empty-state{text-align:center;padding:30px;color:#94a3b8;font-size:13px}
+.empty-state i{font-size:32px;margin-bottom:8px;display:block}
+/* FILTER TABS */
+.filter-tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.filter-tab{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid #e2e8f0;background:#fff;color:#64748b;cursor:pointer;transition:.2s}
+.filter-tab.active{background:#2563eb;color:#fff;border-color:#2563eb}
+.filter-tab:hover:not(.active){background:#f1f5f9}
+/* HIDDEN */
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOAST -->
+  <div class="toast-container" id="toasts"></div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('process')" id="nav-process">
+      <i class="icon-play"></i> Traiter
+    </button>
+    <button class="nav-btn" onclick="showPage('skipped')" id="nav-skipped">
+      <i class="icon-pause-circle"></i> Écartés <span id="skipped-count-badge"></span>
+    </button>
+    <button class="nav-btn" onclick="showPage('history')" id="nav-history">
+      <i class="icon-archive"></i> Historique
+    </button>
+  </nav>
+
+  <!-- ===== PAGE: PROCESS ===== -->
+  <div id="page-process">
+
+    <!-- ALERT: files to check -->
+    <div id="alert-section" class="hidden"></div>
+
+    <!-- SETUP FORM -->
+    <div id="setup-view">
+      <div class="card">
+        <div class="card-title"><i class="icon-tag"></i> Choisir catégorie</div>
+        <div class="cat-grid">
+          <button class="cat-btn" onclick="selectCat(this,'Esc')">Esc</button>
+          <button class="cat-btn" onclick="selectCat(this,'Rec')">Rec</button>
+          <button class="cat-btn" onclick="selectCat(this,'NA')">NA</button>
+          <button class="cat-btn" onclick="selectCat(this,'SAV')">SAV</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="icon-list"></i> Coller la liste de fichiers</div>
+        <textarea id="file-input" placeholder="76555777898&#10;65677888866&#10;65567777886&#10;96666777889"></textarea>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="startProcessing()" id="start-btn" disabled>
+        <i class="icon-arrow-right"></i> Commencer le traitement
+      </button>
+    </div>
+
+    <!-- PROCESSING VIEW -->
+    <div id="process-view" class="hidden">
+      <div class="card">
+        <div class="file-display">
+          <div class="file-cat" id="cur-cat"></div>
+          <span class="deferred-badge hidden" id="deferred-label">Reporté — dernière chance</span>
+          <div class="file-number" id="cur-number"></div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+          <div class="progress-text" id="prog-text"></div>
+          <div class="input-row" style="justify-content:center;margin-bottom:16px">
+            <input class="input-sm" id="future-date" placeholder="Date future (JJ/MM)" maxlength="5" style="max-width:180px;text-align:center">
+          </div>
+          <div class="action-row">
+            <button class="btn btn-outline" onclick="copyNumber()">
+              <i class="icon-copy"></i> Copier
+            </button>
+            <button class="btn btn-green" onclick="validateFile()">
+              <i class="icon-check"></i> Valider
+            </button>
+            <button class="btn btn-amber" id="defer-btn" onclick="deferFile()">
+              <i class="icon-clock"></i> Reporter
+            </button>
+            <button class="btn btn-danger" id="aside-btn" onclick="putAside()" class="hidden">
+              <i class="icon-x-circle"></i> Écarter
+            </button>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-full" onclick="cancelSession()" style="margin-top:4px">
+        <i class="icon-x"></i> Annuler la session
+      </button>
+    </div>
+
+    <!-- DONE VIEW -->
+    <div id="done-view" class="hidden">
+      <div class="card">
+        <div class="done-view">
+          <div class="done-icon"><i class="icon-check-circle"></i></div>
+          <h3>Tous les fichiers traités !</h3>
+          <p id="done-summary"></p>
+          <button class="btn btn-primary" onclick="resetAll()" style="margin-top:16px">
+            <i class="icon-plus"></i> Nouvelle session
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: SKIPPED ===== -->
+  <div id="page-skipped" class="hidden">
+    <div id="skipped-list-section"></div>
+    <div id="skipped-empty" class="card">
+      <div class="empty-state">
+        <i class="icon-inbox"></i>
+        <div>Aucun fichier écarté</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: HISTORY ===== -->
+  <div id="page-history" class="hidden">
+    <div class="stats-row" id="stats-row"></div>
+    <div class="search-wrap">
+      <i class="icon-search"></i>
+      <input class="search-box" id="search-input" placeholder="Rechercher un numéro..." oninput="renderHistory()">
+    </div>
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" onclick="setFilter('all',this)">Tous</button>
+      <button class="filter-tab" onclick="setFilter('Esc',this)">Esc</button>
+      <button class="filter-tab" onclick="setFilter('Rec',this)">Rec</button>
+      <button class="filter-tab" onclick="setFilter('NA',this)">NA</button>
+      <button class="filter-tab" onclick="setFilter('SAV',this)">SAV</button>
+    </div>
+    <div id="history-list"></div>
+    <button class="btn btn-primary btn-full" onclick="exportJSON()" style="margin-top:8px">
+      <i class="icon-download"></i> Exporter data.json
+    </button>
+  </div>
+</div>
+
+<script>
+// ====== STATE ======
+let selectedCat = '';
+let queue = [];          // {numero, deferred:bool}
+let currentIdx = 0;
+let totalOriginal = 0;
+let validatedCount = 0;
+let skippedThisSession = [];
+let currentFilter = 'all';
+
+// ====== STORAGE ======
+function getData() {
+  try { return JSON.parse(localStorage.getItem('file_data') || '{}'); } catch { return {}; }
+}
+function setData(d) { localStorage.setItem('file_data', JSON.stringify(d)); }
+function getSkipped() {
+  try { return JSON.parse(localStorage.getItem('file_skipped') || '[]'); } catch { return []; }
+}
+function setSkipped(s) { localStorage.setItem('file_skipped', JSON.stringify(s)); }
+
+// ====== TOAST ======
+function toast(msg, icon='icon-check') {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<i class="${icon}"></i> ${msg}`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ====== NAV ======
+function showPage(p) {
+  ['process','skipped','history'].forEach(id => {
+    document.getElementById('page-'+id).classList.toggle('hidden', id!==p);
+    document.getElementById('nav-'+id).classList.toggle('active', id===p);
+  });
+  if (p==='history') renderHistory();
+  if (p==='skipped') renderSkipped();
+  updateSkippedBadge();
+}
+
+// ====== CATEGORY ======
+function selectCat(btn, cat) {
+  selectedCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  checkReady();
+}
+function checkReady() {
+  document.getElementById('start-btn').disabled = !(selectedCat && document.getElementById('file-input').value.trim());
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('file-input').addEventListener('input', checkReady);
+  document.getElementById('future-date').addEventListener('input', function() {
+    let v = this.value.replace(/[^0-9]/g,'');
+    if (v.length > 4) v = v.slice(0,4);
+    if (v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+    this.value = v;
+  });
+  renderAlerts();
+  updateSkippedBadge();
+});
+
+// ====== START PROCESSING ======
+function startProcessing() {
+  const raw = document.getElementById('file-input').value.trim();
+  if (!raw || !selectedCat) return;
+  const nums = [...new Set(raw.split(/[\n\r\s,;]+/).map(s=>s.trim()).filter(Boolean))];
+  if (!nums.length) { toast('Liste vide','icon-alert-triangle'); return; }
+  queue = nums.map(n => ({numero: n, deferred: false}));
+  currentIdx = 0;
+  totalOriginal = nums.length;
+  validatedCount = 0;
+  document.getElementById('setup-view').classList.add('hidden');
+  document.getElementById('process-view').classList.remove('hidden');
+  document.getElementById('done-view').classList.add('hidden');
+  showCurrent();
+}
+
+// ====== SHOW CURRENT FILE ======
+function showCurrent() {
+  if (currentIdx >= queue.length) { finishSession(); return; }
+  const item = queue[currentIdx];
+  document.getElementById('cur-number').textContent = item.numero;
+  document.getElementById('cur-cat').textContent = selectedCat;
+  document.getElementById('future-date').value = '';
+
+  // Progress
+  const done = totalOriginal - queue.length + currentIdx;
+  const pct = Math.round((done / totalOriginal) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = `${done} / ${totalOriginal} traités`;
+
+  // Deferred badge & buttons
+  const isDeferred = item.deferred;
+  document.getElementById('deferred-label').classList.toggle('hidden', !isDeferred);
+  document.getElementById('defer-btn').classList.toggle('hidden', isDeferred);
+  document.getElementById('aside-btn').classList.toggle('hidden', !isDeferred);
+}
+
+// ====== COPY ======
+function copyNumber() {
+  const num = queue[currentIdx].numero;
+  navigator.clipboard.writeText(num).then(() => toast('Copié !','icon-copy'));
+}
+
+// ====== VALIDATE ======
+function validateFile() {
+  const item = queue[currentIdx];
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('fr-FR', {day:'2-digit',month:'2-digit',year:'numeric'});
+  const futureVal = document.getElementById('future-date').value.trim();
+  let dateFuture = null;
+  if (/^\d{2}\/\d{2}$/.test(futureVal)) dateFuture = futureVal;
+
+  const data = getData();
+  if (!data[dateStr]) data[dateStr] = [];
+  data[dateStr].push({
+    numero: item.numero,
+    categorie: selectedCat,
+    dateFuture: dateFuture,
+    heure: today.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+  });
+  setData(data);
+  validatedCount++;
+  toast('Fichier validé','icon-check-circle');
+
+  // Remove from queue and show next
+  queue.splice(currentIdx, 1);
+  // currentIdx stays same (next item slides into position)
+  showCurrent();
+  renderAlerts();
+}
+
+// ====== DEFER (Reporter) — move to end, mark deferred ======
+function deferFile() {
+  const item = queue[currentIdx];
+  item.deferred = true;
+  queue.splice(currentIdx, 1);
+  queue.push(item);
+  toast('Reporté en fin de liste','icon-clock');
+  showCurrent();
+}
+
+// ====== PUT ASIDE (Écarter) — already deferred, can't defer again ======
+function putAside() {
+  const item = queue[currentIdx];
+  const skipped = getSkipped();
+  const today = new Date();
+  skipped.push({
+    numero: item.numero,
+    categorie: selectedCat,
+    date: today.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}),
+    heure: today.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+  });
+  setSkipped(skipped);
+  queue.splice(currentIdx, 1);
+  toast('Fichier écarté','icon-x-circle');
+  showCurrent();
+  updateSkippedBadge();
+}
+
+// ====== CANCEL SESSION ======
+function cancelSession() {
+  if (!confirm('Annuler la session en cours ?')) return;
+  resetAll();
+}
+
+// ====== FINISH ======
+function finishSession() {
+  document.getElementById('process-view').classList.add('hidden');
+  document.getElementById('done-view').classList.remove('hidden');
+  document.getElementById('done-summary').textContent = `${validatedCount} fichier(s) validé(s) — Catégorie : ${selectedCat}`;
+}
+
+// ====== RESET ======
+function resetAll() {
+  queue = [];
+  currentIdx = 0;
+  selectedCat = '';
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('file-input').value = '';
+  document.getElementById('start-btn').disabled = true;
+  document.getElementById('setup-view').classList.remove('hidden');
+  document.getElementById('process-view').classList.add('hidden');
+  document.getElementById('done-view').classList.add('hidden');
+  renderAlerts();
+}
+
+// ====== ALERTS (future date reached) ======
+function renderAlerts() {
+  const data = getData();
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2,'0');
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const todayDM = dd+'/'+mm;
+  let alerts = [];
+  for (const [date, items] of Object.entries(data)) {
+    items.forEach((it,idx) => {
+      if (it.dateFuture && it.dateFuture <= todayDM) {
+        alerts.push({...it, dateTraitement: date, idx});
+      }
+    });
+  }
+  const sec = document.getElementById('alert-section');
+  if (!alerts.length) { sec.classList.add('hidden'); sec.innerHTML=''; return; }
+  sec.classList.remove('hidden');
+  sec.innerHTML = `
+    <div class="alert-banner">
+      <div class="title"><i class="icon-bell"></i> Fichiers à vérifier (${alerts.length})</div>
+      ${alerts.map(a => `
+        <div class="file-item" style="border-color:#bfdbfe;background:#f0f9ff">
+          <div>
+            <span class="num">${a.numero}</span>
+            <span class="cat-tag tag-${a.categorie.toLowerCase()}">${a.categorie}</span>
+          </div>
+          <div class="meta"><i class="icon-calendar"></i> ${a.dateFuture}</div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+// ====== SKIPPED PAGE ======
+function renderSkipped() {
+  const skipped = getSkipped();
+  const sec = document.getElementById('skipped-list-section');
+  const empty = document.getElementById('skipped-empty');
+  if (!skipped.length) { sec.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  sec.innerHTML = `
+    <div class="skipped-banner">
+      <div class="title"><i class="icon-pause-circle"></i> Fichiers écartés (${skipped.length})</div>
+      ${skipped.map((s,i) => `
+        <div class="file-item" style="border-color:#fed7aa;background:#fff7ed">
+          <div>
+            <span class="num">${s.numero}</span>
+            <span class="cat-tag tag-${s.categorie.toLowerCase()}">${s.categorie}</span>
+            <span class="meta" style="display:inline;margin-left:6px">${s.date} ${s.heure}</span>
+          </div>
+          <div class="file-item-actions">
+            <button class="icon-btn" onclick="copySkipped('${s.numero}')" title="Copier"><i class="icon-copy"></i></button>
+            <button class="icon-btn" onclick="reprocessSkipped(${i})" title="Retraiter"><i class="icon-refresh-cw"></i></button>
+            <button class="icon-btn" onclick="deleteSkipped(${i})" title="Supprimer"><i class="icon-trash-2"></i></button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function copySkipped(num) {
+  navigator.clipboard.writeText(num).then(()=>toast('Copié !','icon-copy'));
+}
+
+function deleteSkipped(i) {
+  const s = getSkipped(); s.splice(i,1); setSkipped(s);
+  toast('Supprimé','icon-trash-2'); renderSkipped(); updateSkippedBadge();
+}
+
+function reprocessSkipped(i) {
+  const s = getSkipped();
+  const item = s[i];
+  // Ask for category
+  const cat = prompt('Catégorie pour ce fichier ? (Esc, Rec, NA, SAV)', item.categorie);
+  if (!cat || !['Esc','Rec','NA','SAV'].includes(cat)) { toast('Catégorie invalide','icon-alert-triangle'); return; }
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const data = getData();
+  if (!data[dateStr]) data[dateStr] = [];
+  data[dateStr].push({
+    numero: item.numero,
+    categorie: cat,
+    dateFuture: null,
+    heure: today.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+  });
+  setData(data);
+  s.splice(i,1); setSkipped(s);
+  toast('Fichier validé depuis écartés','icon-check-circle');
+  renderSkipped(); updateSkippedBadge();
+}
+
+function updateSkippedBadge() {
+  const count = getSkipped().length;
+  const badge = document.getElementById('skipped-count-badge');
+  badge.textContent = count > 0 ? `(${count})` : '';
+}
+
+// ====== HISTORY ======
+function renderHistory() {
+  const data = getData();
+  const search = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  const container = document.getElementById('history-list');
+  const statsRow = document.getElementById('stats-row');
+
+  // Flatten for stats
+  let allItems = [];
+  for (const items of Object.values(data)) allItems.push(...items);
+
+  // Stats
+  const counts = {Esc:0,Rec:0,NA:0,SAV:0};
+  allItems.forEach(it => { if(counts.hasOwnProperty(it.categorie)) counts[it.categorie]++; });
+  statsRow.innerHTML = Object.entries(counts).map(([k,v])=>`
+    <div class="stat-card">
+      <div class="stat-val">${v}</div>
+      <div class="stat-label">${k}</div>
+    </div>`).join('');
+
+  // Sort dates desc
+  const dates = Object.keys(data).sort((a,b)=>{
+    const [da,ma,ya]=a.split('/'); const [db,mb,yb]=b.split('/');
+    return new Date(yb,mb-1,db) - new Date(ya,ma-1,da);
+  });
+
+  let html = '';
+  for (const date of dates) {
+    let items = data[date];
+    if (currentFilter!=='all') items = items.filter(it=>it.categorie===currentFilter);
+    if (search) items = items.filter(it=>it.numero.toLowerCase().includes(search));
+    if (!items.length) continue;
+    html += `<div class="date-group">
+      <div class="date-header"><i class="icon-calendar"></i> ${date} (${items.length})</div>
+      ${items.map((it,i)=>`
+        <div class="file-item">
+          <div>
+            <span class="num">${it.numero}</span>
+            <span class="cat-tag tag-${it.categorie.toLowerCase()}">${it.categorie}</span>
+            ${it.dateFuture ? `<span style="font-size:11px;color:#d97706;margin-left:4px"><i class="icon-clock" style="font-size:10px"></i> ${it.dateFuture}</span>` : ''}
+          </div>
+          <div class="file-item-actions">
+            <span class="meta">${it.heure||''}</span>
+            <button class="icon-btn" onclick="copyHist('${it.numero}')" title="Copier"><i class="icon-copy"></i></button>
+            <button class="icon-btn" onclick="deleteHist('${date}',${i})" title="Supprimer"><i class="icon-trash-2"></i></button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }
+  container.innerHTML = html || '<div class="empty-state"><i class="icon-inbox"></i><div>Aucun fichier dans l\'historique</div></div>';
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistory();
+}
+
+function copyHist(num) {
+  navigator.clipboard.writeText(num).then(()=>toast('Copié !','icon-copy'));
+}
+
+function deleteHist(date, idx) {
+  const data = getData();
+  if (data[date]) {
+    data[date].splice(idx, 1);
+    if (!data[date].length) delete data[date];
+    setData(data);
+    toast('Supprimé','icon-trash-2');
+    renderHistory();
+    renderAlerts();
+  }
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(getData(), null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'data.json';
+  a.click();
+  toast('Fichier exporté','icon-download');
+}
+</script>
+</body>
+</html>
